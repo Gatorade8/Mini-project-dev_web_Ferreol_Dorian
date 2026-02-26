@@ -1,3 +1,4 @@
+/* styles de base, c'est le theme global de l'appli */
 :root {
   --primary-color: #6366f1;
   --primary-hover: #4f46e5;
@@ -95,6 +96,7 @@ input[type="number"]:focus {
   box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
 }
 
+/* grille de checkboxes */
 .checkbox-group {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
@@ -134,7 +136,7 @@ input[type="number"]:focus {
   letter-spacing: normal;
 }
 
-/* Table Styling */
+/* style du tableau */
 .table-container {
   border-radius: 12px;
   overflow: hidden;
@@ -219,7 +221,7 @@ button.export-btn:active {
   transform: translateY(0);
 }
 
-/* Scrollbar styling */
+/* scrollbar custom */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
@@ -238,6 +240,7 @@ button.export-btn:active {
   background: #64748b;
 }
 
+/* mode clair */
 @media (prefers-color-scheme: light) {
   :root {
     --bg-gradient-start: #f8fafc;

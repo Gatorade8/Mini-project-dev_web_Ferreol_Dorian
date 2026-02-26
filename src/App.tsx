@@ -3,7 +3,7 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import './App.css';
 
-// type pour un objectif sportif avec ses bornes de proteines
+// type pour definir un objectif sportif
 type Goal = {
   id: string;
   label: string;
@@ -11,7 +11,7 @@ type Goal = {
   max: number;
 };
 
-// liste des objectifs disponibles avec les valeurs en g/kg/jour
+// les differents objectifs avec les valeurs en g/kg/jour
 const GOALS: Goal[] = [
   { id: 'sedentaire', label: 'Sédentaire', min: 0.8, max: 1.0 },
   { id: 'endurance', label: 'Endurance', min: 1.2, max: 1.6 },
@@ -20,19 +20,18 @@ const GOALS: Goal[] = [
 ];
 
 function App() {
-  // les etats pour les parametres de l'utilisateur
+  // etats pour stoquer les parametres utilisateur
   const [minWeight, setMinWeight] = useState<number>(50);
   const [maxWeight, setMaxWeight] = useState<number>(100);
   const [rows, setRows] = useState<number>(6);
   const [selectedGoals, setSelectedGoals] = useState<string[]>(['sedentaire']);
 
-  // on verifie que les valeurs sont cohérantes (poids positifs, min < max, etc)
+  // verif que les valeurs sont coherantes
   const isValid = useMemo(() => {
     return minWeight > 0 && maxWeight > 0 && rows > 1 && maxWeight > minWeight;
   }, [minWeight, maxWeight, rows]);
 
-  // generation dynamique des données du tableau a partir des parametres
-  // on calcul le pas entre chaque ligne puis on fait la boucle
+  // calcul des données du tableau en fontion des parametres
   const tableData = useMemo(() => {
     if (!isValid) return [];
     const data = [];
@@ -41,7 +40,7 @@ function App() {
       const weight = Math.round(minWeight + i * step);
       data.push({
         weight,
-        // pour chaque poids on calcule les besoins selon les objectifs selectionés
+        // on recupere les besoins pour chaque objectif coché
         needs: GOALS.filter((g) => selectedGoals.includes(g.id)).map((goal) => ({
           goalId: goal.id,
           label: goal.label,
@@ -53,18 +52,17 @@ function App() {
     return data;
   }, [minWeight, maxWeight, rows, selectedGoals, isValid]);
 
-  // on filtre les objectifs actifs pour les utiliser dans le tableau et les exports
+  // filtre les objectifs actifs
   const activeGoals = GOALS.filter((g) => selectedGoals.includes(g.id));
 
-  // fonction pour gerer la selection/deselection d'un objectif
+  // gere quand on coche/decoche un objectif
   const handleGoalChange = (id: string) => {
     setSelectedGoals((prev) =>
       prev.includes(id) ? prev.filter((g) => g !== id) : [...prev, id]
     );
   };
 
-  // exporte le tableau en format CSV (separateur point-virgule)
-  // on crée un blob et on simule un clic sur un lien pour telecharger
+  // export CSV avec separateur point-virgule
   const handleExportCSV = () => {
     if (!tableData.length) return;
     const headers = ['Poids (kg)', ...activeGoals.map((g) => g.label)];
@@ -75,7 +73,7 @@ function App() {
       ),
     ].join('\n');
 
-    // on crée le fichier et on le telecharge automatiquement
+    // on crée un blob pour simuler le telechargement
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
@@ -83,19 +81,18 @@ function App() {
     link.click();
   };
 
-  // exporte le tableau en format PDF avec jsPDF et le plugin autoTable
+  // export en PDF avec jsPDF
   const handleExportPDF = () => {
     if (!tableData.length) return;
 
-    // on crée un nouveau document PDF
     const doc = new jsPDF();
 
-    // on ajoute le titre du document en haut
+    // titre du document
     doc.setFontSize(18);
     doc.setTextColor(63, 48, 40);
     doc.text('Besoins journaliers en proteines', 14, 22);
 
-    // le sous-titre avec les parametres choisis par l'utilisateur
+    // sous-titre avec les params
     doc.setFontSize(10);
     doc.setTextColor(125, 102, 80);
     doc.text(
@@ -104,14 +101,13 @@ function App() {
       30
     );
 
-    // on prepare les en-tetes et le corps du tableau
     const headers = ['Poids (kg)', ...activeGoals.map((g) => g.label)];
     const body = tableData.map((row) => [
       `${row.weight} kg`,
       ...row.needs.map((n) => `${n.minProt} - ${n.maxProt} g/jour`),
     ]);
 
-    // on genere le tableau dans le PDF avec le plugin autoTable
+    // generation du tableau dans le pdf
     autoTable(doc, {
       startY: 38,
       head: [headers],
@@ -123,36 +119,33 @@ function App() {
         cellPadding: 5,
         textColor: [42, 31, 26],
       },
-      // style pour l'en-tete du tableau (fond marron bois)
       headStyles: {
         fillColor: [184, 118, 62],
         textColor: [255, 255, 255],
         fontStyle: 'bold',
         fontSize: 9,
       },
-      // une ligne sur deux en couleur beige pour la lisibilité
+      // alternance de couleur pour la lisibilité
       alternateRowStyles: {
         fillColor: [250, 246, 241],
       },
-      // la premiere colone (poids) en gras
       columnStyles: {
         0: { fontStyle: 'bold', textColor: [143, 90, 45] },
       },
     });
 
-    // on ajoute un petit footer en bas de page
+    // petit footer en bas
     const pageHeight = doc.internal.pageSize.getHeight();
     doc.setFontSize(8);
     doc.setTextColor(184, 164, 142);
     doc.text('Genere par Calculateur de Proteines', 14, pageHeight - 10);
 
-    // sauvegarde et telechargement du PDF
     doc.save('besoins_proteines.pdf');
   };
 
   return (
     <div className="App">
-      {/* en-tete de la page avec le titre et la description */}
+      {/* header de la page */}
       <header className="app-header">
         <h1>
           Calculateur de <span className="accent">Protéines</span>
@@ -163,14 +156,14 @@ function App() {
         <div className="divider" />
       </header>
 
-      {/* carte contenant tout les parametres (poids, lignes, objectifs) */}
+      {/* carte des parametres */}
       <div className="card">
         <div className="card-title">
           <span className="dot" />
           Paramètres
         </div>
 
-        {/* les 3 champs de saisie pour le poids min, max et nombre de lignes */}
+        {/* inputs pour poids min/max et nb de lignes */}
         <div className="controls">
           <div className="control-group">
             <label htmlFor="minWeight">Poids minimum (kg)</label>
@@ -201,11 +194,10 @@ function App() {
           </div>
         </div>
 
-        {/* section des objectifs avec les checkboxes customisées */}
+        {/* checkboxes pour les objectifs */}
         <div className="goals-section">
           <p className="goals-label">Objectifs</p>
           <div className="checkbox-group">
-            {/* on boucle sur tout les objectifs pour afficher les cartes */}
             {GOALS.map((goal) => (
               <div key={goal.id} className="checkbox-item">
                 <input
@@ -230,7 +222,7 @@ function App() {
           </div>
         </div>
 
-        {/* message d'erreur si les valeurs sont pas valides */}
+        {/* erreur si les valeurs sont pas bonnes */}
         {!isValid && (
           <p className="error-msg">
             ⚠ Veuillez vérifier que les poids sont positifs et que le minimum est inférieur au
@@ -239,35 +231,30 @@ function App() {
         )}
       </div>
 
-      {/* affichage conditionel du tableau des resultats */}
+      {/* tableau des resultats */}
       {isValid && tableData.length > 0 && activeGoals.length > 0 && (
         <div className="table-section">
           <div className="table-header">
             <h2 className="table-title">Résultats</h2>
-            {/* petit badge qui affiche le nombre de lignes et d'objectifs */}
             <span className="table-badge">
               {rows} lignes · {activeGoals.length} objectif{activeGoals.length > 1 ? 's' : ''}
             </span>
           </div>
 
-          {/* le tableau generé dynamiquement */}
           <div className="table-container">
             <table>
               <thead>
                 <tr>
                   <th>Poids</th>
-                  {/* colonnes dynamiques selon les objectifs selectionnés */}
                   {activeGoals.map((goal) => (
                     <th key={goal.id}>{goal.label}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
-                {/* chaque ligne correspond a un poids calculé */}
                 {tableData.map((row) => (
                   <tr key={row.weight}>
                     <td className="weight-cell">{row.weight} kg</td>
-                    {/* on affiche les besoin en proteines pour chaque objectif */}
                     {row.needs.map((need) => (
                       <td key={need.goalId} className="protein-cell">
                         <span className="value">
@@ -282,7 +269,7 @@ function App() {
             </table>
           </div>
 
-          {/* barres de resumé avec les stats principales */}
+          {/* resume en bas du tableau */}
           <div className="summary-bar">
             <div className="summary-card">
               <div className="summary-value">{activeGoals.length}</div>
@@ -300,7 +287,7 @@ function App() {
             </div>
           </div>
 
-          {/* boutons pour exporter les données en PDF ou CSV */}
+          {/* boutons d'export */}
           <div className="actions">
             <button className="btn btn-primary" onClick={handleExportPDF}>
               📄 Exporter en PDF
@@ -312,7 +299,6 @@ function App() {
         </div>
       )}
 
-      {/* pied de page */}
       <footer className="app-footer">
         Calculateur de Protéines — Projet React
       </footer>
